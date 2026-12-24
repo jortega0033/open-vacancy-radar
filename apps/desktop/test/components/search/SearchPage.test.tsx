@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { DiscoveryVacancyAudit, GlobalRemoteReport, ScanProgressEvent } from '@open-vacancy-radar/vacancy-engine';
 import { getEngineHealth } from '../../../src/engine-health.js';
 import { activeProviderLimit, recordProviderLimit, resetProviderLimitsForTest } from '../../../src/provider-limits.js';
@@ -2085,6 +2085,45 @@ describe('SearchPage', () => {
   });
 
   describe('progressive search results (issue #252)', () => {
+    it.each([
+      { picked: false, count: 30, removed: false, expected: 29 },
+      { picked: true, count: 30, removed: false, expected: 1 },
+      { picked: true, count: 14, removed: false, expected: 1 },
+      { picked: true, count: 30, removed: true, expected: 29 },
+    ])('selects row $expected after ranking (picked: $picked, count: $count, removed: $removed)', async ({ picked, count, removed, expected }) => {
+      const originalScroll = HTMLElement.prototype.scrollIntoView;
+      const scroll = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scroll;
+      onTestFinished(() => { HTMLElement.prototype.scrollIntoView = originalScroll; });
+      let finish!: (report: GlobalRemoteReport) => void;
+      const scan = new Promise<GlobalRemoteReport>((resolve) => { finish = resolve; });
+      const { emit } = installProgressCapturingBridge({ runScan: vi.fn().mockReturnValue(scan) });
+      const vacancies = Array.from({ length: count }, (_, index) => makeWorldwideVacancy({
+        key: `role-${index}`,
+        title: `Frontend Role ${index}`,
+        url: `https://example.invalid/jobs/${index}`,
+        profileScore: null,
+      }));
+
+      render(<SearchPage />);
+      await screen.findByText(/no search yet/i);
+      enterSearchQuery('Frontend');
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+      emit({ sourceId: 'himalayas', vacancies: vacancies.slice(0, 2) });
+      await screen.findByRole('heading', { level: 2, name: 'Frontend Role 0' });
+      if (picked) fireEvent.click(screen.getByRole('button', { name: /^Frontend Role 1 / }));
+
+      const ranked = vacancies.filter((row) => !removed || row.key !== 'role-1');
+      finish(makeWorldwideReport(ranked.map((row, index) => ({ ...row, profileScore: 60 + index }))));
+      const title = `Frontend Role ${expected}`;
+      await waitFor(() => {
+        const selected = screen.getByLabelText('Vacancy results').querySelector('[aria-current="true"]');
+        expect(selected).toHaveTextContent(title);
+        expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+        if (picked && !removed) expect(scroll.mock.contexts).toContain(selected);
+      });
+    });
+
     it('shows an honest zero-match list on a first scan before any source answers, then each row as it arrives', async () => {
       const { emit } = installProgressCapturingBridge({ runScan: vi.fn().mockReturnValue(new Promise(() => {})) });
 

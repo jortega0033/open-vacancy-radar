@@ -1426,7 +1426,30 @@ export function SearchPage({
     }));
   }, [setSession]);
 
+  // A completed scan resets the list to the top. Only an explicit choice should
+  // follow a vacancy to a different rank, not the live list's automatic selection.
+  const livePickRef = useRef<{ key: string; report: GlobalRemoteReport | null } | null>(null);
+  const revealPickRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (scanning) return;
+    const pick = livePickRef.current;
+    livePickRef.current = null;
+    if (!pick || pick.report === worldwideReport || preferredSelectedKey) return;
+    const index = visible.findIndex((row) => row.key === pick.key);
+    if (index < 0) return;
+    revealPickRef.current = pick.key;
+    setSession((current) => ({ ...current, selectedKey: pick.key, page: Math.floor(index / PAGE_SIZE) }));
+  }, [scanning, worldwideReport, preferredSelectedKey, visible, setSession]);
+
+  useEffect(() => {
+    if (!selectedKey || revealPickRef.current !== selectedKey) return;
+    revealPickRef.current = null;
+    rootRef.current?.querySelector<HTMLElement>('[data-result-key][aria-current="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedKey, pageItems]);
+
   const handleSelect = useCallback((result: SearchResult) => {
+    if (showLiveResults) livePickRef.current = { key: result.key, report: worldwideReport };
     setSelectedKey(result.key);
     setDetailScrollTop(0);
     // Choosing another result leaves the workspace; the application keeps preparing in main.
@@ -1435,7 +1458,7 @@ export function SearchPage({
       paneFocusRef.current = 'detail';
       setPaneView('detail');
     }
-  }, [setApplyAttemptId, setDetailScrollTop, setSelectedKey, singlePane]);
+  }, [setApplyAttemptId, setDetailScrollTop, setSelectedKey, showLiveResults, singlePane, worldwideReport]);
 
   const handleBackToResults = useCallback(() => {
     paneFocusRef.current = 'row';
@@ -1950,6 +1973,7 @@ export function SearchPage({
                 page={page}
                 pageCount={pageCount}
                 onPageChange={(nextPage) => {
+                  if (showLiveResults) livePickRef.current = null;
                   setPage(nextPage);
                   setListScrollTop(0);
                 }}
