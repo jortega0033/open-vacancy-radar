@@ -583,10 +583,23 @@ export function sourceOptions(results: SearchResult[]): string[] {
   return [...new Set(results.map((result) => result.provider))].sort((a, b) => a.localeCompare(b));
 }
 
+// Keep the filter keys aligned with focused-scan's canonicalEmployment.
+export function employmentKey(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s-]+/gu, '_');
+}
+
+export function employmentLabel(value: string): string {
+  const words = employmentKey(value).replace(/_+/gu, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function employmentKeys(result: SearchResult): string[] {
+  const types = result.raw.employmentTypes ?? (result.employmentType ? [result.employmentType] : []);
+  return types.map(employmentKey).filter(Boolean);
+}
+
 export function employmentOptions(results: SearchResult[]): string[] {
-  const values = results
-    .flatMap((result) => result.raw.employmentTypes ?? (result.employmentType ? [result.employmentType] : []))
-    .filter((value): value is string => !!value && value.trim().length > 0);
+  const values = results.flatMap(employmentKeys);
   return [...new Set(values)].sort((a, b) => a.localeCompare(b));
 }
 
@@ -611,7 +624,7 @@ export function buildSearchResultIndex(results: SearchResult[]): SearchResultInd
     locationLower: (result.location ?? '').toLowerCase(),
     descriptionLower: (result.description ?? '').toLowerCase(),
     countries: (result.raw.locations ?? [result.location ?? '']).map((location) => normalizeCountry(location)).filter((country): country is string => country !== null),
-    employmentTypes: result.raw.employmentTypes ?? (result.employmentType ? [result.employmentType] : []),
+    employmentTypes: employmentKeys(result),
     postedAtMs: postedAtTimestamp(result.postedAt),
   }));
 }
@@ -636,6 +649,7 @@ export function filterSearchResultIndex(
 ): SearchResultIndexEntry[] {
   const queries = normalizedQueries(filters.query, filters.queryAlternatives);
   const location = filters.location.trim().toLowerCase();
+  const employment = employmentKey(filters.employment);
   const maximumAgeMs = filters.postedWithin === 'any' ? null : Number(filters.postedWithin) * MILLISECONDS_PER_DAY;
   const nowMs = now.getTime();
   const salary = salaryCriteriaFromFilters(filters);
@@ -658,7 +672,7 @@ export function filterSearchResultIndex(
       if (nowMs - entry.postedAtMs > maximumAgeMs) return false;
     }
 
-    if (filters.employment !== 'any' && !entry.employmentTypes.includes(filters.employment)) return false;
+    if (employment !== 'any' && !entry.employmentTypes.includes(employment)) return false;
 
     if (filters.country !== 'all') {
       if (filters.country === UNSPECIFIED_LOCATION ? entry.countries.length !== 0 : !entry.countries.includes(filters.country)) return false;

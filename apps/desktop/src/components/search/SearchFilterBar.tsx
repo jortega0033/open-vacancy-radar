@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { discoveryProviderLabel } from '../../discovery-provider-labels.js';
 import { useEscapeToClose } from '../shell/index.js';
-import { countryOptions, DEFAULT_FILTERS, type SearchFilters } from './results.js';
+import { countryOptions, DEFAULT_FILTERS, employmentKey, employmentLabel, type SearchFilters } from './results.js';
 
 const SALARY_CURRENCIES = ['EUR', 'USD', 'GBP', 'CAD', 'AUD', 'CHF'];
 
@@ -32,7 +32,7 @@ function activeFilterChips(filters: SearchFilters): FilterChip[] {
     chips.push({ key: 'source', label: discoveryProviderLabel(filters.source), reset: { source: 'all' } });
   }
   if (filters.employment !== 'any') {
-    chips.push({ key: 'employment', label: filters.employment, reset: { employment: 'any' } });
+    chips.push({ key: 'employment', label: employmentLabel(filters.employment), reset: { employment: 'any' } });
   }
   if (filters.salaryMinimum.trim()) {
     const amount = parseInt(filters.salaryMinimum.replace(/\s/g, ''), 10);
@@ -264,13 +264,13 @@ export function SearchFilterBar({
                   <select
                     className="select select-sm w-full"
                     aria-label="Employment type"
-                    value={filters.employment}
+                    value={employmentKey(filters.employment)}
                     onChange={(event) => onFiltersChange({ employment: event.target.value })}
                   >
                     <option value="any">Any employment</option>
                     {employmentTypes.map((type) => (
                       <option key={type} value={type}>
-                        {type}
+                        {employmentLabel(type)}
                       </option>
                     ))}
                   </select>

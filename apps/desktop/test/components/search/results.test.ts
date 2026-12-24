@@ -6,6 +6,7 @@ import {
   dedupeResultsByKey,
   descriptionExcerpt,
   duplicateResultKeys,
+  employmentOptions,
   fitHighlights,
   profileFitSpoken,
   profileFitText,
@@ -162,10 +163,21 @@ describe('filterResults: country filter', () => {
     expect(filterResults([result], { ...DEFAULT_FILTERS, country: 'Germany' }).map((item) => item.key)).toEqual(['multi-country']);
   });
 
+  it('groups equivalent employment spellings without losing unknown types or rewriting source data', () => {
+    const types = ['full_time', 'FULL_TIME', 'Full-time', ' Full Time ', 'FIXED_TERM'];
+    const results = types.map((employmentType, index) => {
+      const result = worldwideResult({ key: String(index), location: 'Worldwide' });
+      return { ...result, employmentType, raw: discoveryVacancy({ employmentType }) };
+    });
+    expect(employmentOptions(results)).toEqual(['fixed_term', 'full_time']);
+    const matches = filterResults(results, { ...DEFAULT_FILTERS, employment: 'Full-time' });
+    expect(matches.map((item) => item.employmentType)).toEqual(types.slice(0, 4));
+  });
+
   it('matches an employment filter against every retained duplicate employment type', () => {
     const result = worldwideResult({ key: 'merged-employment', location: 'Worldwide' });
     result.employmentType = 'contract';
-    result.raw = discoveryVacancy({ employmentType: 'contract', employmentTypes: ['contract', 'full_time'] });
+    result.raw = discoveryVacancy({ employmentType: 'contract', employmentTypes: ['contract', 'Full Time'] });
     expect(filterResults([result], { ...DEFAULT_FILTERS, employment: 'full_time' }).map((item) => item.key)).toEqual(['merged-employment']);
   });
 });

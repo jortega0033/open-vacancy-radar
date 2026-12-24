@@ -53,7 +53,7 @@ function worldwideResult(key: string, title: string, overrides: Partial<SearchRe
   };
 }
 
-describe('SearchResultList work arrangement chip (#565a)', () => {
+describe('SearchResultList chips', () => {
   function renderRows(results: SearchResult[]) {
     render(
       <SearchResultList
@@ -69,6 +69,11 @@ describe('SearchResultList work arrangement chip (#565a)', () => {
       />,
     );
   }
+
+  it('readably labels an unfamiliar employment type', () => {
+    renderRows([worldwideResult('1', 'Engineer', { employmentType: 'FIXED_TERM' })]);
+    expect(screen.getByText('Fixed term')).toBeInTheDocument();
+  });
 
   it('shows a Hybrid chip and an On-site chip, and nothing for remote or unknown', () => {
     renderRows([

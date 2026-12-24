@@ -8,6 +8,7 @@ import type { PostingLivenessView } from '../../window.js';
 import { livenessFor, livenessLine, livenessProvenance, LivenessChip } from './posting-liveness.js';
 import { formatCheckedAgo } from '../applications/posting-verification-text.js';
 import {
+  employmentLabel,
   fitHighlights,
   formatDate,
   isStalePosting,
@@ -199,7 +200,7 @@ function overviewPairs(result: SearchResult): { k: string; v: string }[] {
     { k: 'Location', v: orNotStated(result.location) },
     { k: 'Source', v: discoveryProviderLabel(result.provider) },
     ...(describeLeadQueries(vacancy) ? [{ k: 'Found with', v: describeLeadQueries(vacancy)! }] : []),
-    { k: 'Employment type', v: orNotStated(vacancy.employmentType) },
+    { k: 'Employment type', v: orNotStated(employmentLabel(vacancy.employmentType ?? '')) },
     ...arrangementPairs(result),
     { k: 'Advertised salary', v: result.salary ?? 'Not disclosed' },
     {
