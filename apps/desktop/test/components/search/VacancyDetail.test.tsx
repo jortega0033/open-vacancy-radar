@@ -68,6 +68,11 @@ function renderDetail(
   );
 }
 
+it('labels the employment type in the overview', () => {
+  renderDetail(worldwideResult());
+  expect(screen.getByText('Full time')).toBeInTheDocument();
+});
+
 describe('VacancyDetail work arrangement hint (#565a)', () => {
   it('names the setup and quotes the wording it rests on', () => {
     renderDetail(

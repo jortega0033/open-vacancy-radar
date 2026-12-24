@@ -92,6 +92,7 @@ describe('SearchFilterBar Filters popover', () => {
     expect(inPanel.getByRole('combobox', { name: 'Posted within' })).toBeInTheDocument();
     expect(inPanel.getByRole('combobox', { name: 'Job source' })).toBeInTheDocument();
     expect(inPanel.getByRole('combobox', { name: 'Employment type' })).toBeInTheDocument();
+    expect(inPanel.getByRole('option', { name: 'Full time' })).toHaveValue('full_time');
     expect(inPanel.getByRole('textbox', { name: 'Minimum annual salary' })).toBeInTheDocument();
     expect(inPanel.getByRole('combobox', { name: 'Salary currency' })).toBeInTheDocument();
     expect(inPanel.getByRole('checkbox', { name: 'Include jobs with no salary' })).toBeInTheDocument();

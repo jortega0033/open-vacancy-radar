@@ -6,6 +6,7 @@ import type { PostingLivenessView } from '../../window.js';
 import { livenessFor, LivenessChip } from './posting-liveness.js';
 import {
   descriptionExcerpt,
+  employmentLabel,
   formatDate,
   isStalePosting,
   orNotStated,
@@ -50,9 +51,10 @@ export const SearchResultRow = memo(function SearchResultRow({
   // A short window keeps one line of chips. With a liveness state to show, score and liveness win and
   // the arrangement, employment-type and salary chips step aside (all stay in the detail pane).
   const arrangementText = arrangementChip(result)?.text;
+  const employmentText = result.employmentType ? employmentLabel(result.employmentType) : null;
   const shortHidden = (text: string): boolean =>
-    (text === result.employmentType && result.salary !== null) ||
-    (showLiveness && (text === arrangementText || text === result.employmentType || text === result.salary));
+    (text === employmentText && result.salary !== null) ||
+    (showLiveness && (text === arrangementText || text === employmentText || text === result.salary));
   const excerpt = descriptionExcerpt(result.description);
   // Verification has the identical "not available" tone on almost every row (the pipeline has no
   // per-employer verification step for most vacancies), so the badge would carry zero per-row
@@ -73,7 +75,7 @@ export const SearchResultRow = memo(function SearchResultRow({
     result.provisional && scanActive ? { text: 'Live · not yet scored', tone: 'warning' as const } : null,
     result.verification.tone !== null ? { text: result.verification.label, tone: result.verification.tone } : null,
     arrangementChip(result),
-    result.employmentType ? { text: result.employmentType, tone: null } : null,
+    employmentText ? { text: employmentText, tone: null } : null,
     result.salary ? { text: result.salary, tone: null } : null,
   ].filter((badge): badge is { text: string; tone: 'success' | 'warning' | null } => badge !== null);
 
